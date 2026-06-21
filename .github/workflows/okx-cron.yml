@@ -1,0 +1,66 @@
+name: OKX Kline Update
+
+on:
+  schedule:
+    # UTC 每小时 :05 / :35（约北京时间 :13 / :43）
+    - cron: "5 * * * *"
+    - cron: "35 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: okx-cloud-runner
+  cancel-in-progress: false
+
+jobs:
+  update-kline-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout runner scripts
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Seed existing data.json (incremental cache)
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/Faker2004/re0choice-cloud-data/main/data.json" -o data.json || true
+
+      - name: Run OKX updater
+        run: python update_okx.py
+
+      - name: Publish data.json to re0choice-cloud-data
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_DATA_PUSH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "CLOUD_DATA_PUSH_TOKEN secret is missing on this repo."
+            exit 1
+          fi
+          if [ ! -f data.json ]; then
+            echo "data.json not generated."
+            exit 1
+          fi
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/Faker2004/re0choice-cloud-data.git" cloud-public
+          cp data.json cloud-public/data.json
+          cd cloud-public
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          if git diff --staged --quiet; then
+            echo "Public data repo already up to date."
+            exit 0
+          fi
+          git commit -m "chore: update OKX klines $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
