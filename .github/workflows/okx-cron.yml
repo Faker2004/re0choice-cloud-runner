@@ -2,9 +2,11 @@ name: OKX Kline Update
 
 on:
   schedule:
-    # UTC 每小时 :05 / :35（约北京时间 :13 / :43）
-    - cron: "5 * * * *"
-    - cron: "35 * * * *"
+    # UTC 错开整点高峰（:08/:23/:38/:53 ≈ 北京 :08/:23/:38/:53）
+    - cron: "8 * * * *"
+    - cron: "23 * * * *"
+    - cron: "38 * * * *"
+    - cron: "53 * * * *"
   workflow_dispatch:
 
 permissions:
