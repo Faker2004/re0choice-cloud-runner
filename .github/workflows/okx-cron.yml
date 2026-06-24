@@ -1,12 +1,8 @@
 name: OKX Kline Update
 
+# 瀹氭椂宸茶縼鑷?Cloudflare Worker 鈫?re0choice-cloud-data workflow_dispatch
+# 鏈粨浠呬繚鐣欐墜鍔ㄨЕ鍙戯紝鐢ㄤ簬搴旀€ヨˉ璺戣剼鏈?渚濊禆娴嬭瘯銆?
 on:
-  schedule:
-    # UTC 错开整点高峰（:08/:23/:38/:53 ≈ 北京 :08/:23/:38/:53）
-    - cron: "8 * * * *"
-    - cron: "23 * * * *"
-    - cron: "38 * * * *"
-    - cron: "53 * * * *"
   workflow_dispatch:
 
 permissions:
